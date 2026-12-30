@@ -14,6 +14,8 @@ Replace `godot` with the Godot 4.8 executable on your system. The default addres
 
 Success: `Overflux listening on 127.0.0.1:9080` or `Overflux listening on 0.0.0.0:9080`. The [local launcher](../start-local.py) reads this message to detect startup. An invalid course or failed bind exits with code 1. Stop a standalone room with Ctrl+C; no race state survives a restart.
 
+The [Linux container](Containerfile) passes `-- --lan --health`. The second flag enables a TCP health listener on 9081 after the race socket binds. Azure probes target only 9081, never the game port. This listener accepts and closes connections; it is not an HTTP endpoint. Only 9080 receives proxied WebSocket traffic. Run `godot --headless --script res://tools/verify_room.gd` with an empty local room to connect two pilots and verify movement. Append `-- wss://<host>/race` for a remote smoke test; this occupies both slots temporarily.
+
 ## How a race works
 
 1. [server.gd](server.gd) assigns slots in connection order. A third connection is closed, not queued. The first valid message fixes each player's pilot. Both players can choose the same pilot.
@@ -42,6 +44,6 @@ Pilot 0 is Kiro, 1 is Luma. Steering and signed throttle must be finite numbers 
 | `Connection interrupted` | Sending a snapshot failed. Check the connection and reverse proxy. |
 | `Race complete` | Normal release after the result screen. |
 
-Errors reset **both** slots. The client separately times out after eight seconds connecting or five seconds without snapshots during a race. There is no reconnect, authentication, persistence or room selection. Keep tests private. Do not probe the player port for health: even a short TCP connection can consume a slot and reset a waiting player's session.
+Errors reset **both** slots. The client allows 60 seconds for a cold connection and five seconds without snapshots during a race. There is no reconnect, authentication, persistence or room selection. A public URL is not an access control: anyone who reaches the service can take a slot.
 
-See [deployment and rollback](../docs/deployment.md#remote-deployment-plan) for the proposed hosting model and remaining work.
+See [deployment and rollback](../docs/deployment.md#remote-deployment-plan) for the hosting model and release process.

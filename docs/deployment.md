@@ -39,32 +39,60 @@ Replace the HTTP bind address with `0.0.0.0` and append `-- --lan` to the Godot 
 
 ## Remote deployment plan
 
-**Design only.** No image recipe, pipeline or cloud resources are provisioned by this guide. Local development stays native: Godot and Python only. Do not install Docker, Podman or a VM on a restricted workstation. Build and test Linux images only on an approved remote runner with permission to access the project and registry.
+The [bootstrap template](../infra/main.bicep) provisions infrastructure only. It does not publish the Web build or a playable server. Local development stays native: Godot and Python only. Do not install Docker, Podman or a VM on a restricted workstation. Build and test Linux images only on an approved remote runner with permission to access the project and registry.
+
+### Live deployment
+
+The [browser game](https://white-sea-0facfc010.8.azurestaticapps.net/) connects to `wss://ca-overflux-prod.gentleriver-a5be7111.mexicocentral.azurecontainerapps.io/race`. The initial live client was published directly with the Azure Static Web Apps CLI from commit `45de3e33fbebf5319297111b00650fc09b020c0a` while GitHub runners were delayed.
+
+The first playable room revision, `ca-overflux-prod--0000001`, is a temporary fallback. Its Azure command drops privileges, downloads the public source archive for that commit and the official Godot 4.8 Linux binary, verifies both SHA-256 digests, extracts the four runtime files and starts Godot. This adds cold-start latency and depends on GitHub downloads. Do not remove public access to the source until the prebuilt image is live. The release workflow replaces that command and image; verify the active revision uses `ghcr.io/izavala97/overflux-server@sha256:...` and that the two-client test passes before retiring the fallback.
+
+### First deployment only
+
+Use a separate personal Azure CLI profile. From the project root in PowerShell:
+
+```powershell
+$env:AZURE_CONFIG_DIR = Join-Path $HOME '.azure-games'
+az login
+$sub = Read-Host 'Personal subscription ID'
+$group = 'KulcanGames-RG'
+az account show --subscription $sub --query '{subscription:name,id:id}' -o table
+if ($LASTEXITCODE) { throw 'Cannot verify subscription' }
+az resource show --subscription $sub -g $group --resource-type Microsoft.Web/staticSites -n swa-vet-ultrasound-sim-prod --query id -o tsv
+if ($LASTEXITCODE) { throw 'Unexpected destination: existing game not found' }
+az deployment group what-if --subscription $sub -g $group --mode Incremental --template-file infra\main.bicep
+if ($LASTEXITCODE) { throw 'Preview failed' }
+```
+
+Stop unless the preview adds only `swa-overflux-prod` (Free, Central US), `cae-kulcan-games-prod` (Consumption, Mexico Central) and `ca-overflux-prod` (Mexico Central), with no changes or deletions. Static Web Apps does not offer Mexico Central in this subscription. Check subscription quotas and pricing first. Consumption, traffic and platform-managed resources can incur charges. Do not delete the shared group or environment to remove a single game.
+
+After review and approval, in the same terminal:
+
+```powershell
+az deployment group create --subscription $sub -g $group --name overflux-bootstrap --mode Incremental --template-file infra\main.bicep --confirm-with-what-if
+```
+
+The temporary Microsoft sample image is internal only, port 80, zero to one replicas. No registry credentials, dedicated profile or logging workspace are provisioned. **Do not reapply this bootstrap unchanged after releasing the server**: it would replace the game with the sample. Update the template first with the approved image digest, registry access, game port, probes and routing described below.
 
 ### What runs where
 
 | Component | Responsibility |
 | --- | --- |
 | Approved Linux runner | Use Godot and [Podman](https://podman.io/) in rootless mode to build and test the release. Neither Docker Desktop nor a Docker daemon is required. |
-| Private OCI registry | Store the Linux server image by immutable digest. The runner can publish; the runtime needs pull access only. |
+| GitHub Container Registry | Store `ghcr.io/izavala97/overflux-server` by immutable digest. Actions publishes with its temporary package token. The current Azure configuration requires anonymous read access to the image. |
 | Azure Static Web Apps | Serve the contents of `build/web` over HTTPS, including `.wasm` as `application/wasm`. It does not run the simulation. |
 | Azure Container Apps | Run the [headless room](../server/README.md) behind HTTPS ingress with WebSocket support. No user-managed VM is required. |
 
 Godot, Python and Podman are open-source software. OCI is an open image standard. Azure hosting is a managed commercial service, not free software or a guarantee of zero cost. The same image can run under Podman on an approved Linux host with a WebSocket-capable reverse proxy instead.
 
-### Resolve these before deploying
+### Release from GitHub Actions
 
-1. **Route the browser to the room.** The current [client](../scripts/main.gd) connects to `ws://<page-hostname>:9080` on HTTP and `wss://<page-host>/race` on HTTPS. Publishing the client and room to two unrelated hostnames does not connect them. For separate Azure endpoints, first add a deployment-configured public `wss://<room-host>/race` URL to the client and preserve local HTTP behavior. Alternatively, keep the client unchanged and put a WebSocket-capable gateway in front of both origins: route `/race` to the room and all other paths to the static site. Do not rewrite `/race` to `index.html`.
-2. **Separate health checks from players.** The room has no health endpoint. Add a separate internal health listener that reports readiness after the course loads and the game socket binds. Configure startup, readiness and liveness probes explicitly against that listener. Check the deployed revision: the portal can add default TCP probes on the ingress target port. Connecting a probe to 9080 can reset a waiting room.
-3. **Restrict access.** Use an approved private test audience and network restrictions. The prototype does not authenticate players. Do not enable unrestricted public access until admission controls, traffic limits and room isolation are in place.
+Use **Actions > Run workflow** on `main` or include `[publish-server]` and/or `[publish-client]` in the pushed tip commit message. Normal pushes and pull requests run [CI](../.github/workflows/ci.yml) without deployment privileges. Never put credentials in a commit, variable in the Web build, or image layer. Protect the main branch and review changes to workflows before merging.
 
-### Release sequence on the approved runner
-
-1. Select a single commit for both artifacts. Use the Linux Godot 4.8 editor and matching Web templates. Run `godot --headless --import`, `godot --headless --script res://tools/verify_race.gd`, then create `build/web` and run `godot --headless --export-release Web build/web/index.html`. Stop if any step fails.
-2. Prepare a Linux image with a verified Godot binary, its runtime libraries and license notices. Keep the project root as the working directory. Preserve `project.godot`, `server/server.gd`, `scripts/race.gd` and `scenes/sunset_quay.tres` with their relative paths, plus any new runtime dependencies. Do not use the Web export as the server: its preset excludes `server/`. Run as a non-root user with a writable Godot user-data directory.
-3. Use `godot --headless --script res://server/server.gd -- --lan` as the process command. Build an OCI image with Podman for the target Linux architecture. Test it with two real WebSocket clients before pushing. Record the commit, Web artifact and server digest together. Keep credentials out of the image and browser files.
-4. Deploy the digest to Container Apps with external **HTTP** ingress, TLS termination, target port **9080** and the separate health probes above. Clients connect on **443** using WSS. Use one active revision, minimum **1** and maximum **1** replica for the prototype. A warm replica incurs costs. Multiple independent replicas can split the two players into different rooms; session affinity alone does not pair them.
-5. Publish the matching Web artifact to Static Web Apps with the selected routing arrangement. Schedule updates between races: replacing a process loses its in-memory room.
+1. **Identity.** The [Azure login action](../.github/actions/azure/action.yml) uses public identifiers, not a client secret. Entra trusts the repository's main-branch OIDC subject, with audience `api://AzureADTokenExchange`. Scope Container Apps Contributor to the room and the custom Static Site Publisher role (read plus listsecrets) to the site. The browser workflow fetches and masks the site deployment key on the runner. Do not use the local Azure profile in CI.
+2. **[Publish race server](../.github/workflows/deploy-server.yml).** Podman builds the [Containerfile](../server/Containerfile) on a GitHub-hosted Linux runner. Two headless clients test it before push. GHCR packages can initially be private even for public repositories. For the public release, the package owner must allow public reads in GitHub **Packages > overflux-server > Package settings > Change visibility**, then rerun the workflow. Public readers can download the files copied by the Containerfile. If this is unsuitable, keep the package private and configure authenticated registry pulls instead. The workflow stops before updating Azure if anonymous pull fails.
+3. **Room update.** The workflow applies the exact image digest and [release settings](../server/release.json) to the existing room. External HTTPS ingress terminates TLS and forwards WebSockets to 9080; health probes use 9081. Zero to one replica limits compute cost but can cause a cold start. The workflow tests both slots over WSS. Schedule releases between races. This is a shared, unauthenticated prototype; anyone with the address may occupy a slot. Add admission controls and room isolation before broader distribution.
+4. **[Publish browser game](../.github/workflows/deploy-client.yml).** The runner injects `globalThis.OVERFLUX_ROOM` into the exported HTML using the external Azure hostname. An internal bootstrap hostname is converted to its expected external form. Practice works independently; online play requires the external room revision. Local HTTP still uses port 9080. The workflow compares the deployed files with the export.
 
 ### Acceptance and rollback
 

@@ -13,6 +13,8 @@
     "template": {
       "containers": [{
         "name": "server",
+        "command": ["/usr/local/bin/godot"],
+        "args": ["--headless", "--script", "res://server/server.gd", "--", "--lan", "--health"],
         "resources": {"cpu": 0.25, "memory": "0.5Gi"},
         "probes": [
           {"type": "Startup", "tcpSocket": {"port": 9081}, "periodSeconds": 2, "failureThreshold": 30},

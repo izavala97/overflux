@@ -4,6 +4,8 @@ A two-player arcade racer for Godot 4.8 and WebGL 2. Race Kiro or Luma around Su
 
 ## Play
 
+[Play Overflux in a browser](https://white-sea-0facfc010.8.azurestaticapps.net/). Choose Practice or open Online on two devices. There is one shared room. The first connection after idle time may take up to a minute.
+
 Open `project.godot` in Godot and press **F5**, then **P** for solo practice. No server is needed for practice in the editor.
 
 To [edit the course](docs/development.md#edit-sunset-quay), open `scenes/sunset_quay.tscn` and select the root Path3D. The road updates as you move curve points.
