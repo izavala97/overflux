@@ -1,9 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://yi6es1rvd3w1"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Script" uid="uid://0av4316cglfg" path="res://scripts/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/sunset_quay.tscn" id="2"]
 
-[node name="Overflux" type="Node3D"]
+[node name="Overflux" type="Node3D" unique_id=367494398]
 script = ExtResource("1")
 
-[node name="SunsetQuay" parent="." instance=ExtResource("2")]
+[node name="SunsetQuay" parent="." unique_id=719739935 instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0071115494, 0.06637192, -0.018865585)
