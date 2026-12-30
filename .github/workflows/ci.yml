@@ -1,13 +1,22 @@
-name: Test Overflux
+name: Overflux
+
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
+# Serialize the entire release, not just the two Azure updates. Keep later pushes queued.
+concurrency:
+  group: overflux-${{ github.ref }}
+  queue: max
+
 jobs:
   test:
+    name: Test game and multiplayer
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -15,6 +24,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/godot
+      - name: Check the track, race rules and controls
+        shell: bash
+        run: |
+          godot --headless --import
+          timeout 60 godot --headless --script res://tools/verify_race.gd 2>&1 | tee "$RUNNER_TEMP/race.log"
+          grep -F 'Overflux checks: 0 failure(s)' "$RUNNER_TEMP/race.log"
+          if grep -F 'ERROR:' "$RUNNER_TEMP/race.log"; then exit 1; fi
       - name: Race two clients after a health check
         run: |
           godot --headless --script res://server/server.gd -- --health &
@@ -22,3 +38,122 @@ jobs:
           trap 'kill "$room"' EXIT
           timeout 20 bash -c 'until echo > /dev/tcp/127.0.0.1/9081; do sleep 1; done'
           timeout 75 godot --headless --script res://tools/verify_room.gd
+
+  publish:
+    name: Publish server, then browser game
+    needs: test
+    if: github.repository == 'izavala97/overflux' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      IMAGE: ghcr.io/izavala97/overflux-server
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/godot
+        with:
+          web: 'true'
+      - name: Build the browser game before changing production
+        run: |
+          mkdir -p build/web
+          godot --headless --import
+          godot --headless --export-release Web build/web/index.html
+          for file in index.html index.js index.wasm index.pck; do
+            test -s "build/web/$file"
+          done
+      - name: Build and test the Linux room
+        run: |
+          if ! command -v podman; then
+            sudo apt-get update
+            sudo apt-get install -y podman
+          fi
+          cp "$RUNNER_TEMP/bin/godot" godot
+          podman build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -f server/Containerfile -t "$IMAGE:$GITHUB_SHA" .
+          podman run -d --name room -p 127.0.0.1:9080:9080 -p 127.0.0.1:9081:9081 "$IMAGE:$GITHUB_SHA"
+          trap 'podman logs room; podman rm -f room' EXIT
+          timeout 30 bash -c 'until echo > /dev/tcp/127.0.0.1/9081; do sleep 1; done'
+          timeout 75 godot --headless --script res://tools/verify_room.gd
+      - name: Push the tested image and choose its deployment source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          echo "$GH_TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          podman push --digestfile "$RUNNER_TEMP/digest" "$IMAGE:$GITHUB_SHA"
+          podman logout ghcr.io
+          digest=$(cat "$RUNNER_TEMP/digest")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          visibility=$(gh api "users/$GITHUB_REPOSITORY_OWNER/packages/container/overflux-server" --jq .visibility)
+          if [[ "$visibility" == public ]]; then
+            podman pull --policy always "$IMAGE@$digest"
+            echo "ROOM_IMAGE=$IMAGE@$digest" >> "$GITHUB_ENV"
+          elif [[ "$visibility" == private && "$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)" == public ]]; then
+            echo "::warning::GHCR is private. Using the verified public source for this commit until anonymous pulls are enabled."
+            echo "ROOM_IMAGE=public-source" >> "$GITHUB_ENV"
+          else
+            echo "::error::Azure cannot pull this image and the source is not public."
+            exit 1
+          fi
+      - uses: ./.github/actions/azure
+      - name: Prepare matching releases and check site permissions
+        id: site
+        shell: bash
+        run: |
+          app="/subscriptions/$(az account show --query id -o tsv)/resourceGroups/KulcanGames-RG/providers/Microsoft.App/containerApps/ca-overflux-prod"
+          url="https://management.azure.com$app?api-version=2025-01-01"
+          host=$(az rest -m get -u "$url" --query properties.configuration.ingress.fqdn -o tsv)
+          python3 tools/prepare_release.py "$GITHUB_SHA" "$host" "$ROOM_IMAGE" "$RUNNER_TEMP/patch.json"
+          echo "ROOM_URL=$url" >> "$GITHUB_ENV"
+          echo "ROOM_HOST=${host/.internal./.}" >> "$GITHUB_ENV"
+          key=$(az staticwebapp secrets list -n swa-overflux-prod -g KulcanGames-RG --query properties.apiKey -o tsv)
+          test -n "$key"
+          echo "::add-mask::$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Deploy server and verify a live two-player invitation
+        shell: bash
+        run: |
+          az rest -m patch -u "$ROOM_URL" --body "@$RUNNER_TEMP/patch.json" -o none
+          for attempt in {1..90}; do
+            state=$(az rest -m get -u "$ROOM_URL" --query properties -o json)
+            if jq -e --arg sha "$GITHUB_SHA" --arg host "$ROOM_HOST" --slurpfile patch "$RUNNER_TEMP/patch.json" '
+              .provisioningState == "Succeeded" and .latestReadyRevisionName != null and
+              .latestReadyRevisionName == .latestRevisionName and
+              .configuration.ingress.external and .configuration.ingress.allowInsecure == false and
+              .configuration.ingress.fqdn == $host and .configuration.ingress.targetPort == 9080 and
+              .template.containers[0].image == $patch[0].properties.template.containers[0].image and
+              any(.template.containers[0].env[]?; .name == "OVERFLUX_COMMIT" and .value == $sha)
+            ' <<< "$state" >/dev/null; then
+              timeout 75 godot --headless --script res://tools/verify_room.gd -- "wss://$ROOM_HOST/race"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Server revision did not become ready. Web publication stopped."
+          exit 1
+      - name: Publish the matching Web export
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1
+        id: deploy
+        with:
+          azure_static_web_apps_api_token: ${{ steps.site.outputs.key }}
+          action: upload
+          app_location: build/web
+          skip_app_build: true
+          skip_api_build: true
+          production_branch: main
+      - name: Compare live game with this commit's export
+        env:
+          SITE: ${{ steps.deploy.outputs.static_web_app_url }}
+        shell: bash
+        run: |
+          [[ "$SITE" == https://* ]]
+          for file in index.html index.js index.wasm index.pck; do
+            curl -fsSL --retry 4 "${SITE%/}/$file?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/$file"
+            cmp "build/web/$file" "$RUNNER_TEMP/$file"
+          done
+          echo "Published [$GITHUB_SHA]($SITE)" >> "$GITHUB_STEP_SUMMARY"

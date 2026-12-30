@@ -4,7 +4,7 @@ A two-player arcade racer for Godot 4.8 and WebGL 2. Race Kiro or Luma around Su
 
 ## Play
 
-[Play the published version](https://white-sea-0facfc010.8.azurestaticapps.net/). The first connection after idle time may take up to a minute. Invite codes require the matching lobby-enabled client **and** server; see [release instructions](docs/deployment.md#release-from-github-actions).
+[Play the published version](https://white-sea-0facfc010.8.azurestaticapps.net/). The first connection after idle time may take up to a minute. Every push to `main` runs [one workflow](.github/workflows/ci.yml) that tests the game, verifies the live server and publishes the matching Web build. Pull requests only run tests. See [release instructions](docs/deployment.md#release-from-github-actions).
 
 Open `project.godot` in Godot and press **F5**, then **P** for solo practice. No server is needed for practice in the editor.
 

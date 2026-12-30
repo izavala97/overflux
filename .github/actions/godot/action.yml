@@ -1,5 +1,5 @@
 name: Set up Overflux
-description: Install verified Godot binaries and test the shared simulation
+description: Install verified Godot binaries and optional Web templates
 inputs:
   web:
     description: Install the single-threaded web export templates
@@ -26,7 +26,3 @@ runs:
           mkdir -p "$templates"
           unzip -qj templates.tpz 'templates/web_nothreads_*.zip' -d "$templates"
         fi
-    - shell: bash
-      run: |
-        godot --headless --import
-        timeout 60 godot --headless --script res://tools/verify_race.gd
