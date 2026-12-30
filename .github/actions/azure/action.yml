@@ -1,0 +1,10 @@
+name: Overflux Azure login
+description: Federated main-branch login with app-scoped RBAC (public identifiers only)
+runs:
+  using: composite
+  steps:
+    - uses: azure/login@514eba5804f0f7e4d1ff10eb33856fe14bc5f3f2
+      with:
+        client-id: 83bf8f99-4245-40f3-915b-954b44c91f26
+        tenant-id: 73a0f388-a29d-4992-85f8-77645ecf2cd9
+        subscription-id: 5248554e-a566-4eb5-ad1b-50969e9b5595

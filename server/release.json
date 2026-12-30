@@ -1,0 +1,26 @@
+{
+  "properties": {
+    "configuration": {
+      "activeRevisionsMode": "Single",
+      "ingress": {
+        "external": true,
+        "targetPort": 9080,
+        "transport": "http",
+        "allowInsecure": false,
+        "traffic": [{"latestRevision": true, "weight": 100}]
+      }
+    },
+    "template": {
+      "containers": [{
+        "name": "server",
+        "resources": {"cpu": 0.25, "memory": "0.5Gi"},
+        "probes": [
+          {"type": "Startup", "tcpSocket": {"port": 9081}, "periodSeconds": 2, "failureThreshold": 30},
+          {"type": "Readiness", "tcpSocket": {"port": 9081}, "periodSeconds": 5},
+          {"type": "Liveness", "tcpSocket": {"port": 9081}, "periodSeconds": 15}
+        ]
+      }],
+      "scale": {"minReplicas": 0, "maxReplicas": 1}
+    }
+  }
+}

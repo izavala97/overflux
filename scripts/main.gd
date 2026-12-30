@@ -72,7 +72,7 @@ func _start(online: bool) -> void:
 	mode = Mode.WAITING
 	var url := "ws://127.0.0.1:9080"
 	if OS.has_feature("web"):
-		url = JavaScriptBridge.eval("location.protocol === 'https:' ? 'wss://' + location.host + '/race' : 'ws://' + location.hostname + ':9080'")
+		url = JavaScriptBridge.eval("location.protocol === 'https:' ? (globalThis.OVERFLUX_ROOM || 'wss://' + location.host + '/race') : 'ws://' + location.hostname + ':9080'")
 	socket = WebSocketPeer.new()
 	var error := socket.connect_to_url(url)
 	if error != OK:
@@ -89,7 +89,7 @@ func _network(dt: float, controls: Array) -> void:
 		_menu(_text("Disconnected. Check server or room.", "Sin conexión. Revisa el servidor o la sala."))
 		return
 	if state == WebSocketPeer.STATE_CONNECTING:
-		if Time.get_ticks_msec() - last_packet > 8000:
+		if Time.get_ticks_msec() - last_packet > 60000:
 			_menu(_text("Connection timed out", "Tiempo de espera agotado"))
 		return
 	send_timer -= dt

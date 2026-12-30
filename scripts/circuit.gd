@@ -9,8 +9,8 @@ const PILOTS := [preload("res://scenes/kiro.tscn"), preload("res://scenes/luma.t
 @onready var camera: Camera3D = $Camera3D
 var karts: Array[Node3D] = []
 var road := SurfaceTool.new()
-var ribbon := MeshInstance3D.new()
-var arch := Node3D.new()
+@onready var ribbon := MeshInstance3D.new()
+@onready var arch := Node3D.new()
 
 
 func _ready() -> void:

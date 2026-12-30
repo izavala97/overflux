@@ -1,0 +1,14 @@
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libfontconfig1 libx11-6 libxcursor1 libxinerama1 libxi6 libxrandr2 libgl1 libasound2 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --chmod=755 godot /usr/local/bin/godot
+WORKDIR /game
+COPY project.godot ./
+COPY scripts/race.gd scripts/
+COPY scenes/sunset_quay.tres scenes/
+COPY server/server.gd server/
+ENV HOME=/tmp
+USER 65532:65532
+EXPOSE 9080 9081
+ENTRYPOINT ["godot","--headless","--script","res://server/server.gd","--","--lan","--health"]

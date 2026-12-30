@@ -1,0 +1,24 @@
+name: Test Overflux
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/godot
+      - name: Race two clients after a health check
+        run: |
+          godot --headless --script res://server/server.gd -- --health &
+          room=$!
+          trap 'kill "$room"' EXIT
+          timeout 20 bash -c 'until echo > /dev/tcp/127.0.0.1/9081; do sleep 1; done'
+          timeout 75 godot --headless --script res://tools/verify_room.gd

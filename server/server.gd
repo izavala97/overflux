@@ -3,6 +3,7 @@ extends SceneTree
 const Race := preload("res://scripts/race.gd")
 const PORT := 9080
 var listener := TCPServer.new()
+var health := TCPServer.new()
 var peers: Array[WebSocketPeer] = []
 var race := Race.new()
 var inputs := [Race.NEUTRAL, Race.NEUTRAL]
@@ -23,10 +24,18 @@ func _initialize() -> void:
 		printerr(error_string(error))
 		quit(1)
 		return
+	if "--health" in OS.get_cmdline_user_args():
+		error = health.listen(9081, address)
+		if error != OK:
+			printerr("Health listener: ", error_string(error))
+			quit(1)
+			return
 	print("Overflux listening on %s:%d" % [address, PORT])
 
 
 func _physics_process(dt: float) -> bool:
+	if health.is_listening() and health.is_connection_available():
+		health.take_connection().disconnect_from_host()
 	var now := Time.get_ticks_msec()
 	if listener.is_connection_available():
 		var stream := listener.take_connection()
