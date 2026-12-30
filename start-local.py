@@ -71,7 +71,7 @@ def main():
         try:
             deadline = time.monotonic() + 15
             while room.poll() is None:
-                # A TCP probe would take one of the two player slots.
+                # Wait for actual game startup, without opening an extra peer.
                 if log.exists() and "Overflux listening on" in log.read_text(encoding="utf-8"):
                     break
                 if time.monotonic() >= deadline:
@@ -84,7 +84,7 @@ def main():
             print("PC: http://127.0.0.1:8186/")
             for ip in addresses:
                 print(f"LAN: http://{ip}:8186/")
-            print("Choose Online on both devices. Press Ctrl+C to stop.", flush=True)
+            print("Create a room and share its code, or choose Quick race on both devices. Ctrl+C stops both services.", flush=True)
             web.timeout = 0.5
             while room.poll() is None:
                 web.handle_request()

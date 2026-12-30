@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kart.gd" id="1"]
+[ext_resource type="PackedScene" path="res://models/wheel.glb" id="2"]
+
+[sub_resource type="Shader" id="ShadowShader"]
+code = "shader_type spatial;
+render_mode unshaded, depth_draw_never;
+void fragment() {
+    vec2 p = abs(UV * 2.0 - 1.0);
+    ALBEDO = vec3(0.025, 0.025, 0.09);
+    ALPHA = 0.72 * (1.0 - smoothstep(0.16, 1.0, dot(p*p, p*p)));
+}"
+
+[sub_resource type="ShaderMaterial" id="ShadowMaterial"]
+shader = SubResource("ShadowShader")
+
+[sub_resource type="PlaneMesh" id="Contact"]
+material = SubResource("ShadowMaterial")
+size = Vector2(3.22, 4.38)
+
+[sub_resource type="Shader" id="JetShader"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+void fragment() {
+    ALBEDO = mix(vec3(1.0), vec3(0.04, 0.66, 1.0), smoothstep(0.0, 0.42, UV.y));
+    ALPHA = 1.0 - UV.y;
+}"
+
+[sub_resource type="ShaderMaterial" id="JetMaterial"]
+shader = SubResource("JetShader")
+
+[sub_resource type="CylinderMesh" id="Jet"]
+material = SubResource("JetMaterial")
+top_radius = 0.105
+bottom_radius = 0.022
+height = 1.5
+radial_segments = 8
+rings = 0
+cap_top = false
+cap_bottom = false
+
+[node name="Kart" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Contact" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.071, 0)
+cast_shadow = 0
+mesh = SubResource("Contact")
+
+[node name="Rig" type="Node3D" parent="."]
+
+[node name="FrontLeft" parent="." instance=ExtResource("2")]
+position = Vector3(-0.962, 0.42, -1)
+rotation = Vector3(0, 3.1415927, 0)
+
+[node name="FrontRight" parent="." instance=ExtResource("2")]
+position = Vector3(0.962, 0.42, -1)
+
+[node name="RearLeft" parent="." instance=ExtResource("2")]
+position = Vector3(-0.962, 0.42, 1.04)
+rotation = Vector3(0, 3.1415927, 0)
+
+[node name="RearRight" parent="." instance=ExtResource("2")]
+position = Vector3(0.962, 0.42, 1.04)
+
+[node name="Turbo" type="Node3D" parent="."]
+position = Vector3(0, 0.294, 1.69)
+visible = false
+
+[node name="JetLeft" type="MeshInstance3D" parent="Turbo"]
+position = Vector3(-0.37, 0, 0.75)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Jet")
+
+[node name="JetRight" type="MeshInstance3D" parent="Turbo"]
+position = Vector3(0.37, 0, 0.75)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Jet")

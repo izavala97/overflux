@@ -38,4 +38,5 @@ joypads/ignore_joypad_on_unfocused_application=true
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+driver/depth_prepass/enable=false
 lights_and_shadows/multi_bounce_occlusion/enabled=true

@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/skyline.gd" id="Skyline"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1tjtd"]
 albedo_color = Color(0.3372549, 0.34117648, 0.5019608, 1)
 roughness = 0.8
@@ -577,6 +579,7 @@ material = SubResource("StandardMaterial3D_uv7fj")
 size = Vector3(15.1, 1, 16.1)
 
 [node name="Skyline" type="Node3D" unique_id=1365694393]
+script = ExtResource("Skyline")
 
 [node name="Tower01" type="Node3D" parent="." unique_id=60657238]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 348, 3, 0)

@@ -3,6 +3,8 @@ extends RefCounted
 
 const LAPS := 3
 const WIDTH := 8.0
+# Half-width of the tires plus clearance for the rear wheel when bouncing off a rail.
+const LANE_LIMIT := WIDTH - 1.4
 const PADS := [0.08, 0.24, 0.43, 0.60, 0.76, 0.91]
 const LANES := [-4, 3, -3, 4, 0, -4]
 const NEUTRAL := [0.0, 0.0, false]
@@ -40,9 +42,14 @@ func heading(distance: float) -> float:
 	return atan2(tangent.z, tangent.x)
 
 
+func frame_at(distance: float) -> Transform3D:
+	var right := (point(distance + 1) - point(distance - 1)).cross(Vector3.UP).normalized()
+	return Transform3D(Basis(right, Vector3.UP, right.cross(Vector3.UP)), point(distance))
+
+
 func position_at(distance: float, lane: float) -> Vector3:
-	var angle := heading(distance)
-	return point(distance) + Vector3(-sin(angle), 0, cos(angle)) * lane
+	var frame := frame_at(distance)
+	return frame.origin + frame.basis.x * lane
 
 
 func tick(dt: float, inputs: Array) -> void:
@@ -81,8 +88,8 @@ func _drive(car: Dictionary, controls: Array, dt: float) -> void:
 	car.distance += travel * cos(car.angle)
 	car.angle = clampf(car.angle - angle_difference(heading(start), heading(car.distance)), -0.8, 0.8)
 	car.lane += travel * sin(car.angle)
-	if absf(car.lane) > WIDTH - 1:
-		car.lane = signf(car.lane) * (WIDTH - 1)
+	if absf(car.lane) > LANE_LIMIT:
+		car.lane = signf(car.lane) * LANE_LIMIT
 		car.speed = minf(car.speed, 16)
 		car.angle = -signf(car.lane) * 0.13
 	for i in PADS.size():

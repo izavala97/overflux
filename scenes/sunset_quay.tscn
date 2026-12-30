@@ -3,20 +3,34 @@
 [ext_resource type="Script" path="res://scripts/circuit.gd" id="1"]
 [ext_resource type="Curve3D" path="res://scenes/sunset_quay.tres" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/skyline.tscn" id="3"]
+[ext_resource type="Shader" path="res://scripts/sky.gdshader" id="4"]
+[ext_resource type="Shader" path="res://scripts/water.gdshader" id="5"]
+
+[sub_resource type="ShaderMaterial" id="SkyPaint"]
+shader = ExtResource("4")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyPaint")
 
 [sub_resource type="Environment" id="Sunset"]
-background_mode = 1
-background_color = Color(1, 0.71765, 0.6, 1)
+background_mode = 2
+sky = SubResource("Sky")
 ambient_light_source = 2
-ambient_light_color = Color(1, 0.91373, 1, 1)
-ambient_light_energy = 0.67
+ambient_light_color = Color(0.93, 0.95, 1, 1)
+ambient_light_energy = 0.85
+ambient_light_sky_contribution = 0.0
+reflected_light_source = 1
 fog_enabled = true
-fog_light_color = Color(1, 0.71765, 0.6, 1)
-fog_density = 0.006
+fog_mode = 1
+fog_light_color = Color(1, 0.675, 0.57, 1)
+fog_density = 0.95
+fog_depth_begin = 22.0
+fog_depth_end = 370.0
+fog_depth_curve = 0.8
+fog_sky_affect = 0.0
 
-[sub_resource type="StandardMaterial3D" id="Water"]
-albedo_color = Color(0.14902, 0.45882, 0.54118, 1)
-roughness = 0.8
+[sub_resource type="ShaderMaterial" id="Water"]
+shader = ExtResource("5")
 
 [sub_resource type="BoxMesh" id="Ocean"]
 material = SubResource("Water")
@@ -30,13 +44,17 @@ script = ExtResource("1")
 environment = SubResource("Sunset")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.872665, -0.698132, 0)
+rotation = Vector3(-0.84, 2.23, 0)
+light_color = Color(1, 0.926, 0.82, 1)
+light_energy = 0.92
 
 [node name="Ocean" type="MeshInstance3D" parent="."]
 position = Vector3(120, -4, 0)
 mesh = SubResource("Ocean")
 
 [node name="Skyline" parent="." instance=ExtResource("3")]
+position = Vector3(-27.5, -1.04, 0)
+scale = Vector3(1.22, 0.7, 1.22)
 
 [node name="Camera3D" type="Camera3D" parent="."]
 far = 550.0

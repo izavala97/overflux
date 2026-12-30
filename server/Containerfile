@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --chmod=755 godot /usr/local/bin/godot
 WORKDIR /game
 COPY project.godot ./
-COPY scripts/race.gd scripts/
+COPY scripts/race.gd scripts/protocol.gd scripts/
 COPY scenes/sunset_quay.tres scenes/
 COPY server/server.gd server/
 ENV HOME=/tmp
