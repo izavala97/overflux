@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2td5x"]
+albedo_color = Color(0.33333334, 0.92941177, 0.8117647, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_l0snd"]
+material = SubResource("StandardMaterial3D_2td5x")
+size = Vector3(1.72, 0.62, 2.65)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vlxus"]
+albedo_color = Color(0.09411765, 0.1254902, 0.22352941, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_4xd23"]
+material = SubResource("StandardMaterial3D_vlxus")
+size = Vector3(1.8, 0.23, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wsh2i"]
+material = SubResource("StandardMaterial3D_2td5x")
+size = Vector3(2.12, 0.14, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ko7mf"]
+material = SubResource("StandardMaterial3D_2td5x")
+size = Vector3(1.08, 0.98, 0.92)
+
+[sub_resource type="BoxMesh" id="BoxMesh_erpoa"]
+material = SubResource("StandardMaterial3D_vlxus")
+size = Vector3(1.12, 0.4, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uv7fj"]
+albedo_color = Color(1, 0.95686275, 0.84705883, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_xbo1d"]
+material = SubResource("StandardMaterial3D_uv7fj")
+size = Vector3(1.09, 0.18, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fj8gf"]
+material = SubResource("StandardMaterial3D_vlxus")
+size = Vector3(0.4, 0.74, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gh64j"]
+material = SubResource("StandardMaterial3D_uv7fj")
+size = Vector3(0.4, 0.13, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_x5fax"]
+material = SubResource("StandardMaterial3D_2td5x")
+size = Vector3(0.28, 1.05, 0.27)
+
+[sub_resource type="BoxMesh" id="BoxMesh_nmbrn"]
+material = SubResource("StandardMaterial3D_uv7fj")
+size = Vector3(0.13, 0.19, 0.05)
+
+[node name="Luma" type="Node3D" unique_id=567114624]
+
+[node name="Body" type="MeshInstance3D" parent="." unique_id=1523520960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.51, 0)
+mesh = SubResource("BoxMesh_l0snd")
+
+[node name="Bumper" type="MeshInstance3D" parent="." unique_id=845283805]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 1.34)
+mesh = SubResource("BoxMesh_4xd23")
+
+[node name="Wing" type="MeshInstance3D" parent="." unique_id=798857553]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 1.19)
+mesh = SubResource("BoxMesh_wsh2i")
+
+[node name="Helmet" type="MeshInstance3D" parent="." unique_id=1357682162]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.27, 0.08)
+mesh = SubResource("BoxMesh_ko7mf")
+
+[node name="Visor" type="MeshInstance3D" parent="." unique_id=1385865812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, -0.4)
+mesh = SubResource("BoxMesh_erpoa")
+
+[node name="Band" type="MeshInstance3D" parent="." unique_id=744256521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0.54)
+mesh = SubResource("BoxMesh_xbo1d")
+
+[node name="FrontLeft" type="MeshInstance3D" parent="." unique_id=1621214696]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.94, 0.37, -0.82)
+mesh = SubResource("BoxMesh_fj8gf")
+
+[node name="RearLeft" type="MeshInstance3D" parent="." unique_id=168830376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.94, 0.37, 0.82)
+mesh = SubResource("BoxMesh_fj8gf")
+
+[node name="LeftLight" type="MeshInstance3D" parent="." unique_id=1701426226]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.57, 0.66, 1.34)
+mesh = SubResource("BoxMesh_gh64j")
+
+[node name="LeftEar" type="MeshInstance3D" parent="." unique_id=476177525]
+transform = Transform3D(0.9820042, -0.1888589, 0, 0.1888589, 0.9820042, 0, 0, 0, 1, -0.35, 1.83, 0)
+mesh = SubResource("BoxMesh_x5fax")
+
+[node name="LeftEye" type="MeshInstance3D" parent="." unique_id=395898582]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 1.36, -0.46)
+mesh = SubResource("BoxMesh_nmbrn")
+
+[node name="FrontRight" type="MeshInstance3D" parent="." unique_id=629730356]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.94, 0.37, -0.82)
+mesh = SubResource("BoxMesh_fj8gf")
+
+[node name="RearRight" type="MeshInstance3D" parent="." unique_id=1687291704]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.94, 0.37, 0.82)
+mesh = SubResource("BoxMesh_fj8gf")
+
+[node name="RightLight" type="MeshInstance3D" parent="." unique_id=1588019652]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.57, 0.66, 1.34)
+mesh = SubResource("BoxMesh_gh64j")
+
+[node name="RightEar" type="MeshInstance3D" parent="." unique_id=622781369]
+transform = Transform3D(0.9820042, 0.1888589, 0, -0.1888589, 0.9820042, 0, 0, 0, 1, 0.35, 1.83, 0)
+mesh = SubResource("BoxMesh_x5fax")
+
+[node name="RightEye" type="MeshInstance3D" parent="." unique_id=319468347]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 1.36, -0.46)
+mesh = SubResource("BoxMesh_nmbrn")
